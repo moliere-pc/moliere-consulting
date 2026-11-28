@@ -44,3 +44,5 @@ Thumbs.db
 
 # Trae specs kept locally (optional)
 /.trae
+.vercel
+.env*

@@ -4,10 +4,17 @@ import type { Metadata } from "next";
  * Helpers SEO centralisés.
  *
  * Toutes les URLs sont relatives et résolues par Next.js via `metadataBase`
- * (défini dans [locale]/layout.tsx sur https://moliereservice.com).
+ * (défini dans [locale]/layout.tsx à partir de SITE_URL).
  */
 
-export const SITE_URL = "https://moliereservice.com";
+/**
+ * URL publique du site (sans slash final).
+ * Surchargée par NEXT_PUBLIC_SITE_URL (définie sur Vercel) : le nom de domaine
+ * peut donc changer sans toucher au code.
+ */
+export const SITE_URL = (
+  process.env.NEXT_PUBLIC_SITE_URL || "https://www.moliereconsulting.com"
+).replace(/\/+$/, "");
 export const DEFAULT_OG_IMAGE = "/images/seed/og-default.jpg";
 
 export const SEO_LOCALES = ["fr", "en"] as const;

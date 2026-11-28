@@ -7,7 +7,7 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -73,10 +73,47 @@ model Service {
   bulletsFr     String? // JSON liste de points
   bulletsEn     String?
   stepsFr       String? // JSON liste d'etapes [{title,desc}]
-  stepsEn       String?
+  stepsEn       String? // JSON liste d'etapes [{title,desc}]
   faqs          Faq[]
+  travelApplications TravelApplication[]
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
+}
+
+/// Fiche d'enregistrement voyage remplie par un prospect (formulaire public 5 etapes)
+model TravelApplication {
+  id                String   @id @default(cuid())
+  reference         String   @unique // MOL-2026-0001
+  referenceYear     Int
+  referenceNumber   Int
+  pdfToken          String   @unique // acces public au PDF, non devinable
+  locale            String
+  status            String   @default("NEW") // NEW | IN_PROGRESS | PROCESSED
+  firstName         String
+  lastName          String
+  whatsapp          String
+  email             String
+  residenceCity     String
+  residenceCountry  String
+  destination       String // CHINA | CANADA
+  serviceId         String
+  service           Service  @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  serviceTitle      String // copie figee au moment de la demande
+  procedureMotive   String
+  highestDiploma    String
+  examTest          String
+  hasPassport       Boolean
+  passportExpiresAt DateTime?
+  additionalInfo    String?
+  consentAt         DateTime
+  visitorEmailSentAt DateTime?
+  teamEmailSentAt   DateTime?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@unique([referenceYear, referenceNumber])
+  @@index([status, createdAt])
+  @@index([destination, createdAt])
 }
 
 model Course {

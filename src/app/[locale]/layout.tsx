@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { locales, type Locale } from "@/i18n/routing";
 import { getSettings } from "@/lib/settings";
+import { SITE_URL } from "@/lib/seo";
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
 import { WhatsAppFloat, WhatsAppMobileBar } from "@/components/ui/whatsapp-button";
@@ -37,7 +38,7 @@ export async function generateMetadata({
   const { locale } = await params;
   const messages = (await import(`../../../messages/${locale}.json`)).default;
   return {
-    metadataBase: new URL("https://moliereservice.com"),
+    metadataBase: new URL(SITE_URL),
     title: {
       default: messages.meta.defaultTitle,
       template: "%s · MOLIÈRE CONSULTING",

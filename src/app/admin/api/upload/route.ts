@@ -5,6 +5,7 @@ import sharp from "sharp";
 import { prisma } from "@/lib/prisma";
 import { verifyToken, SESSION_COOKIE } from "@/lib/auth";
 import { mp4Faststart } from "@/lib/mp4-faststart";
+import { b2Enabled, putObject } from "@/lib/storage";
 
 export const runtime = "nodejs";
 
@@ -64,8 +65,13 @@ export async function POST(request: NextRequest) {
     const year = String(now.getFullYear());
     const month = String(now.getMonth() + 1).padStart(2, "0");
     const id = crypto.randomUUID();
-    const publicDir = path.join(process.cwd(), "public", "uploads", year, month);
-    await mkdir(publicDir, { recursive: true });
+    // En production (Vercel), le disque est en lecture seule : on écrit sur B2.
+    const publicDir = b2Enabled
+      ? null
+      : path.join(process.cwd(), "public", "uploads", year, month);
+    if (publicDir) {
+      await mkdir(publicDir, { recursive: true });
+    }
 
     const buffer = Buffer.from(await file.arrayBuffer());
 
@@ -79,13 +85,19 @@ export async function POST(request: NextRequest) {
       const filename = `${id}.${ext}`;
       const finalBuffer =
         ext === "webm" ? buffer : mp4Faststart(buffer).buffer;
-      await writeFile(path.join(publicDir, filename), finalBuffer);
+      const mime =
+        file.type === "video/quicktime" ? "video/quicktime" : `video/${ext}`;
+      if (b2Enabled) {
+        await putObject(`${year}/${month}/${filename}`, finalBuffer, mime);
+      } else {
+        await writeFile(path.join(publicDir as string, filename), finalBuffer);
+      }
       const publicPath = `/uploads/${year}/${month}/${filename}`;
       await prisma.media.create({
         data: {
           filename,
           path: publicPath,
-          mime: file.type === "video/quicktime" ? "video/quicktime" : `video/${ext}`,
+          mime,
           size: finalBuffer.byteLength,
           kind: "VIDEO",
         },
@@ -100,7 +112,11 @@ export async function POST(request: NextRequest) {
       .toBuffer();
 
     const filename = `${id}.webp`;
-    await writeFile(path.join(publicDir, filename), optimized);
+    if (b2Enabled) {
+      await putObject(`${year}/${month}/${filename}`, optimized, "image/webp");
+    } else {
+      await writeFile(path.join(publicDir as string, filename), optimized);
+    }
 
     const publicPath = `/uploads/${year}/${month}/${filename}`;
     await prisma.media.create({

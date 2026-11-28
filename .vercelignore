@@ -1,0 +1,8 @@
+# Fichiers locaux à ne jamais envoyer au build Vercel
+.env
+.env.local
+.env.production
+.env.development
+prisma/dev.db
+prisma/dev.db-journal
+scripts/warmup-neon.cjs

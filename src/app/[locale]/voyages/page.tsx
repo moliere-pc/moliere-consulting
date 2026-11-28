@@ -198,6 +198,18 @@ export default async function TravelPage({
           <div className="mt-14">
             <CountryMotives groups={groups} selectLabel={t("travel.selectCountry")} />
           </div>
+
+          <div className="mt-12 text-center">
+            <Link
+              href={"/voyages/enregistrement" as never}
+              prefetch={false}
+              className="inline-flex h-13 items-center gap-2 rounded-full bg-gold-gradient px-8 py-3.5 text-base font-bold text-ink-950 shadow-gold transition-all duration-300 hover:brightness-105"
+            >
+              {t("travel.application.cta")}
+              <ArrowRight size={18} />
+            </Link>
+            <p className="mt-3 text-sm text-ink-500">{t("travel.application.ctaHint")}</p>
+          </div>
         </div>
       </section>
 

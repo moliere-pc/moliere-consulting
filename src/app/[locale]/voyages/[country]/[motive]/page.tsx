@@ -208,11 +208,18 @@ export default async function TravelServicePage({ params }: { params: Promise<Pa
                   </li>
                 ))}
               </ul>
+              <Link
+                href={`/voyages/enregistrement?country=${country}&service=${service.id}` as never}
+                prefetch={false}
+                className="mt-7 inline-flex h-13 w-full items-center justify-center gap-2 rounded-full bg-gold-gradient px-6 py-3 text-base font-bold text-ink-950 shadow-gold transition-all hover:brightness-105"
+              >
+                {t("travel.application.cta")}
+              </Link>
               <a
                 href={waHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-7 inline-flex h-13 w-full items-center justify-center gap-2 rounded-full bg-whatsapp px-6 py-3 text-base font-semibold text-white shadow-[0_14px_30px_-12px_rgba(37,211,102,0.7)] transition-all hover:bg-whatsapp-dark"
+                className="mt-3 inline-flex h-13 w-full items-center justify-center gap-2 rounded-full bg-whatsapp px-6 py-3 text-base font-semibold text-white shadow-[0_14px_30px_-12px_rgba(37,211,102,0.7)] transition-all hover:bg-whatsapp-dark"
               >
                 {t("common.whatsapp")}
               </a>

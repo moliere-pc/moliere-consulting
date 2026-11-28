@@ -9,7 +9,8 @@ import {
   MOTIVE_SLUG,
 } from "@/lib/content";
 
-const BASE = "https://moliereservice.com";
+import { SITE_URL as BASE } from "@/lib/seo";
+
 const LOCALES = ["fr", "en"] as const;
 
 const STATIC_PATHS: {

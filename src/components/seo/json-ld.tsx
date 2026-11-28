@@ -1,5 +1,7 @@
 /* Données structurées JSON-LD (Schema.org) */
 
+import { SITE_URL } from "@/lib/seo";
+
 export function JsonLd({ data }: { data: Record<string, unknown> }) {
   return (
     <script
@@ -26,11 +28,11 @@ export function OrganizationJsonLd({
       data={{
         "@context": "https://schema.org",
         "@type": "ProfessionalService",
-        "@id": "https://moliereservice.com/#organization",
+        "@id": `${SITE_URL}/#organization`,
         name: "MOLIÈRE CONSULTING",
-        url: "https://moliereservice.com",
-        logo: "https://moliereservice.com/images/logo-mark.png",
-        image: "https://moliereservice.com/images/seed/og-default.jpg",
+        url: SITE_URL,
+        logo: `${SITE_URL}/images/logo-mark.png`,
+        image: `${SITE_URL}/images/seed/og-default.jpg`,
         email: settings.email,
         telephone: settings.phone,
         description:
@@ -91,7 +93,7 @@ export function ArticleJsonLd({
         "@type": "Article",
         headline: title,
         description,
-        image: image ? [`https://moliereservice.com${image}`] : undefined,
+        image: image ? [`${SITE_URL}${image}`] : undefined,
         datePublished,
         dateModified,
         author: { "@type": "Organization", name: author || "MOLIÈRE CONSULTING" },
@@ -100,7 +102,7 @@ export function ArticleJsonLd({
           name: "MOLIÈRE CONSULTING",
           logo: {
             "@type": "ImageObject",
-            url: "https://moliereservice.com/images/seed/og-default.jpg",
+            url: `${SITE_URL}/images/seed/og-default.jpg`,
           },
         },
       }}
@@ -126,13 +128,13 @@ export function ServiceJsonLd({
         "@type": "Service",
         name,
         description,
-        url: `https://moliereservice.com${url}`,
+        url: `${SITE_URL}${url}`,
         serviceType: "TravelAgency",
         areaServed: { "@type": "Country", name: areaServed },
         provider: {
           "@type": "ProfessionalService",
           name: "MOLIÈRE CONSULTING",
-          url: "https://moliereservice.com",
+          url: SITE_URL,
         },
       }}
     />

@@ -1,5 +1,6 @@
 import { open, readFile, stat } from "node:fs/promises";
 import path from "node:path";
+import { b2Enabled, publicUrl } from "@/lib/storage";
 
 export const runtime = "nodejs";
 
@@ -13,6 +14,12 @@ const MIME: Record<string, string> = {
   ".m4v": "video/x-m4v",
   ".webm": "video/webm",
   ".mov": "video/quicktime",
+};
+
+const IMMUTABLE_CACHE = {
+  // s-maxage : indispensable pour que le CDN Vercel mette la réponse
+  // en cache (sinon chaque visiteur relance une fonction serverless).
+  "Cache-Control": "public, max-age=31536000, s-maxage=31536000, immutable",
 };
 
 /**
@@ -29,6 +36,18 @@ export async function GET(
 ) {
   const { path: segments } = await params;
 
+  // Production (Vercel) : les médias vivent sur Backblaze B2.
+  // L'URL publique reste /uploads/… (aucun autre code à modifier).
+  if (b2Enabled) {
+    const target = publicUrl(segments.map(encodeURIComponent).join("/"));
+    if (target) {
+      return new Response(null, {
+        status: 307,
+        headers: { Location: target, ...IMMUTABLE_CACHE },
+      });
+    }
+  }
+
   const root = path.join(process.cwd(), "public", "uploads");
   const filePath = path.join(root, ...segments);
 
@@ -39,7 +58,7 @@ export async function GET(
 
   const ext = path.extname(filePath).toLowerCase();
   const contentType = MIME[ext] ?? "application/octet-stream";
-  const immutable = { "Cache-Control": "public, max-age=31536000, immutable" };
+  const immutable = IMMUTABLE_CACHE;
 
   try {
     const { size } = await stat(filePath);
