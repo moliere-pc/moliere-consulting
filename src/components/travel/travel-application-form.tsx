@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Check, Download, Loader2, Send } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -20,6 +20,7 @@ import {
   personalSchema,
   projectSchema,
 } from "@/lib/travel-application-validation";
+import { buildApplicationPdf, type ApplicationForPdf } from "@/lib/travel-application-pdf";
 
 type Errors = Record<string, string>;
 
@@ -93,6 +94,14 @@ export function TravelApplicationForm({
   const [result, setResult] = useState<Result | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const downloaded = useRef(false);
+  const blobUrlRef = useRef<string | null>(null);
+
+  // Libération de l'URL blob générée côté client au démontage.
+  useEffect(() => {
+    return () => {
+      if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current);
+    };
+  }, []);
 
   const [state, setState] = useState<State>({
     firstName: "",
@@ -123,6 +132,32 @@ export function TravelApplicationForm({
   );
   const selectedProcedure = procedures.find((p) => p.id === state.serviceId);
   const availableExams = examsFor(state.destination, selectedProcedure?.motive ?? "");
+
+  // Construit l'objet attendu par le générateur PDF isomorphe, à partir des
+  // données saisies et de la référence renvoyée par le serveur.
+  function buildClientApplication(reference: string): ApplicationForPdf {
+    return {
+      reference,
+      createdAt: new Date(),
+      locale,
+      firstName: state.firstName,
+      lastName: state.lastName,
+      whatsapp: state.whatsapp,
+      email: state.email,
+      residenceCity: state.residenceCity,
+      residenceCountry: state.residenceCountry,
+      destination: state.destination,
+      serviceTitle: selectedProcedure?.title ?? "",
+      highestDiploma: state.highestDiploma,
+      examTest: state.examTest,
+      hasPassport: state.hasPassport === true,
+      passportExpiresAt:
+        state.hasPassport === true && state.passportExpiresAt
+          ? new Date(state.passportExpiresAt)
+          : null,
+      additionalInfo: state.additionalInfo || null,
+    };
+  }
 
   const steps = [t("step1"), t("step2"), t("step3"), t("step4"), t("step5")];
 
@@ -178,7 +213,23 @@ export function TravelApplicationForm({
         setFormError(t(response.status === 429 ? "errors.rate_limited" : "errors.submit"));
         return;
       }
-      setResult(data as Result);
+      const parsed = data as Result;
+
+      // Le PDF est généré dans le navigateur (pdf-lib isomorphe) : c'est la voie
+      // fiable, indépendante de la route serveur qui peut échouer sur Vercel.
+      // En cas d'échec, on retombe sur le lien serveur renvoyé par l'API.
+      let downloadUrl = parsed.pdfUrl;
+      try {
+        const pdfBytes = await buildApplicationPdf(buildClientApplication(parsed.reference));
+        const blob = new Blob([pdfBytes as BlobPart], { type: "application/pdf" });
+        if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current);
+        downloadUrl = URL.createObjectURL(blob);
+        blobUrlRef.current = downloadUrl;
+      } catch (error) {
+        console.error("Génération du PDF côté client impossible", error);
+      }
+
+      setResult({ ...parsed, pdfUrl: downloadUrl });
     } catch {
       setFormError(t("errors.network"));
     } finally {

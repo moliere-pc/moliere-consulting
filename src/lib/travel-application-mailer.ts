@@ -23,7 +23,7 @@ function transporter() {
 
 export async function sendApplicationEmails(
   application: TravelApplication,
-  pdf: Buffer
+  pdf: Uint8Array
 ): Promise<{ visitor: boolean; team: boolean }> {
   if (!isSmtpConfigured()) {
     console.warn("SMTP non configuré : dossier non envoyé par email.", application.reference);
@@ -33,6 +33,7 @@ export async function sendApplicationEmails(
   const isEn = application.locale === "en";
   const from = `MOLIÈRE CONSULTING <${process.env.SMTP_USER}>`;
   const fileName = `${application.reference}.pdf`;
+  const attachment = Buffer.from(pdf);
   const mailer = transporter();
 
   const visitorText = isEn
@@ -49,7 +50,7 @@ export async function sendApplicationEmails(
         ? `Your registration form ${application.reference}`
         : `Votre fiche d'enregistrement ${application.reference}`,
       text: visitorText,
-      attachments: [{ filename: fileName, content: pdf, contentType: "application/pdf" }],
+      attachments: [{ filename: fileName, content: attachment, contentType: "application/pdf" }],
     }),
     process.env.LEADS_TO_EMAIL
       ? mailer.sendMail({
@@ -58,7 +59,7 @@ export async function sendApplicationEmails(
           replyTo: application.email,
           subject: `Nouvelle demande ${application.reference} — ${application.serviceTitle}`,
           text: teamText,
-          attachments: [{ filename: fileName, content: pdf, contentType: "application/pdf" }],
+          attachments: [{ filename: fileName, content: attachment, contentType: "application/pdf" }],
         })
       : Promise.reject(new Error("LEADS_TO_EMAIL manquant")),
   ]);

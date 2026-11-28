@@ -1,6 +1,33 @@
-import "server-only";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import type { TravelApplication } from "@prisma/client";
+
+/**
+ * Module isomorphe : utilise pdf-lib (100 % JavaScript) et fonctionne aussi bien
+ * côté serveur (Vercel) que côté navigateur. Aucune écriture disque, aucune police
+ * externe, aucune dépendance native.
+ */
+
+/** Seuls les champs réellement utilisés par le PDF. Permet au client de construire
+ *  un objet conforme sans dépendre du modèle Prisma complet. */
+export type ApplicationForPdf = Pick<
+  TravelApplication,
+  | "reference"
+  | "createdAt"
+  | "locale"
+  | "firstName"
+  | "lastName"
+  | "whatsapp"
+  | "email"
+  | "residenceCity"
+  | "residenceCountry"
+  | "destination"
+  | "serviceTitle"
+  | "highestDiploma"
+  | "examTest"
+  | "hasPassport"
+  | "passportExpiresAt"
+  | "additionalInfo"
+>;
 
 /**
  * Génère le dossier PDF en mémoire avec pdf-lib (100 % JavaScript).
@@ -151,7 +178,7 @@ function wrapText(text: string, font: PDFFont, size: number, maxWidth: number): 
   return lines.length ? lines : [""];
 }
 
-export async function buildApplicationPdf(application: TravelApplication): Promise<Buffer> {
+export async function buildApplicationPdf(application: ApplicationForPdf): Promise<Uint8Array> {
   const t = application.locale === "en" ? STRINGS.en : STRINGS.fr;
   const pdfDoc = await PDFDocument.create();
   pdfDoc.setTitle(`${application.reference} — MOLIÈRE CONSULTING`);
@@ -286,6 +313,5 @@ export async function buildApplicationPdf(application: TravelApplication): Promi
     x: MARGIN,
   });
 
-  const bytes = await pdfDoc.save();
-  return Buffer.from(bytes);
+  return pdfDoc.save();
 }

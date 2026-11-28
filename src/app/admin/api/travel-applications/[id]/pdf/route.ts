@@ -16,7 +16,7 @@ export async function GET(
   const application = await prisma.travelApplication.findUnique({ where: { id } });
   if (!application) return new Response("Introuvable", { status: 404 });
 
-  let pdf: Buffer;
+  let pdf: Uint8Array;
   try {
     pdf = await buildApplicationPdf(application);
   } catch (error) {
@@ -24,7 +24,7 @@ export async function GET(
     return new Response("Erreur de génération du PDF", { status: 500 });
   }
 
-  return new Response(new Uint8Array(pdf), {
+  return new Response(pdf as BodyInit, {
     headers: {
       "Content-Type": "application/pdf",
       "Content-Disposition": `attachment; filename="${application.reference}.pdf"`,

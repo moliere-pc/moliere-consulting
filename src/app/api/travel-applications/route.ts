@@ -128,9 +128,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "server" }, { status: 500 });
   }
 
-  // Le PDF est la seule étape bloquante après l'enregistrement. Un échec e-mail
-  // ou WhatsApp ne doit jamais empêcher le visiteur de récupérer sa référence.
-  let pdf: Buffer | null = null;
+  // Le PDF serveur n'est plus bloquant : le navigateur régénère lui-même le dossier
+  // à partir des données envoyées (pdf-lib isomorphe). Un échec PDF, e-mail ou
+  // WhatsApp ne doit jamais empêcher le visiteur de récupérer sa référence.
+  let pdf: Uint8Array | null = null;
   try {
     pdf = await buildApplicationPdf(application);
   } catch (error) {
@@ -156,13 +157,6 @@ export async function POST(request: Request) {
     } catch (error) {
       console.error("Mise à jour des statuts d'e-mail impossible", error);
     }
-  }
-
-  if (!pdf) {
-    return NextResponse.json(
-      { error: "pdf_generation_failed", reference: application.reference },
-      { status: 500 }
-    );
   }
 
   const absolutePdfUrl = `${SITE_URL}/api/travel-applications/${application.pdfToken}/pdf`;
